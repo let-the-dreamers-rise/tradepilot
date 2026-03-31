@@ -1,0 +1,16 @@
+{
+  "browser": {
+    "enabled": true,
+    "defaultProfile": "openclaw"
+  },
+  "hooks": {
+    "internal": {
+      "enabled": true,
+      "entries": {
+        "tradepilot-receivable-intake": {
+          "enabled": true
+        }
+      }
+    }
+  }
+}

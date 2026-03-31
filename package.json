@@ -1,0 +1,11 @@
+{
+  "name": "tradepilot-rwa-submission",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "deck": "node deck/build-deck.js"
+  },
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  }
+}

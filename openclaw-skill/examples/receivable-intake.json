@@ -1,0 +1,18 @@
+{
+  "invoiceId": "INV-274",
+  "borrower": "BlueHarbor Exports",
+  "buyer": "Northline Retail",
+  "faceValue": 48200,
+  "tenorDays": 43,
+  "documents": [
+    "invoice_pdf",
+    "purchase_order",
+    "bill_of_lading",
+    "proof_of_delivery"
+  ],
+  "extractionConfidence": 0.964,
+  "autonomyScore": 18,
+  "decision": "AUTO_FINANCE",
+  "advanceRate": 0.83,
+  "nextAction": "Prepare BNB Chain issuance payload and treasury payout instructions"
+}

@@ -1,0 +1,7 @@
+.git
+node_modules
+.vercel
+runtime
+deliverables
+frontend/node_modules
+frontend/dist
