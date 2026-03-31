@@ -21,6 +21,20 @@ type Scenario = {
   savings: string
 }
 
+type WorkspaceView = 'dossier' | 'documents' | 'servicing'
+
+type WorkspaceAction = {
+  label: string
+  effect: string
+  tone?: 'primary' | 'default'
+}
+
+type WorkspaceDoc = {
+  name: string
+  status: 'verified' | 'pending' | 'flagged'
+  detail: string
+}
+
 type WorkspaceCase = {
   id: string
   borrower: string
@@ -29,7 +43,14 @@ type WorkspaceCase = {
   source: string
   due: string
   payout: string
+  risk: string
+  confidence: string
+  advance: string
   summary: string
+  dossier: Array<{ label: string; value: string }>
+  documents: WorkspaceDoc[]
+  servicing: Array<{ label: string; value: string }>
+  actions: WorkspaceAction[]
   checklist: Array<{ label: string; status: 'done' | 'live' | 'pending' | 'blocked' }>
   automations: string[]
   integrations: string[]
@@ -247,8 +268,34 @@ const workspaceCases: WorkspaceCase[] = [
     source: 'WhatsApp packet',
     due: '43 days',
     payout: '$40,006 queued',
+    risk: '18 / 100',
+    confidence: '96.4%',
+    advance: '83%',
     summary:
       'A complete export invoice packet arrived through WhatsApp. TradePilot normalized the dossier, cleared the policy checks, and pushed the receivable straight into the auto-finance lane.',
+    dossier: [
+      { label: 'Invoice reference', value: 'INV-274' },
+      { label: 'Buyer class', value: 'Verified tier A counterparty' },
+      { label: 'Repayment history', value: '11 prior invoices repaid on time' },
+      { label: 'Settlement rail', value: 'USDT payout on BNB Chain' },
+    ],
+    documents: [
+      { name: 'Invoice PDF', status: 'verified', detail: 'Face value and due date matched against PO.' },
+      { name: 'Purchase order', status: 'verified', detail: 'Line items and amount aligned with invoice.' },
+      { name: 'Bill of lading', status: 'verified', detail: 'Shipment route and consignee validated.' },
+      { name: 'Delivery proof', status: 'verified', detail: 'Signed proof of delivery attached.' },
+    ],
+    servicing: [
+      { label: 'Reminder cadence', value: 'T-7 / T-3 / T+1' },
+      { label: 'Collections mode', value: 'Automatic nudges until repayment' },
+      { label: 'Investor update', value: 'Digest pushed on repayment event' },
+      { label: 'Treasury export', value: 'Queued with issuance payload' },
+    ],
+    actions: [
+      { label: 'Package pool', effect: 'Pool package refreshed and payout instructions re-queued.', tone: 'primary' },
+      { label: 'Open source docs', effect: 'Source document bundle opened for audit review.' },
+      { label: 'Trigger servicing', effect: 'Reminder cadence and investor digest sequence triggered.' },
+    ],
     checklist: [
       { label: 'Invoice and PO normalized', status: 'done' },
       { label: 'Bill of lading matched', status: 'done' },
@@ -278,8 +325,34 @@ const workspaceCases: WorkspaceCase[] = [
     source: 'ERP attachment inbox',
     due: '58 days',
     payout: 'Awaiting review release',
+    risk: '34 / 100',
+    confidence: '91.1%',
+    advance: 'Needs review',
     summary:
       'This receivable is structurally clean, but the buyer is new and the invoice size sits above the usual automatic cap. TradePilot still completes intake and packaging before handing ops a narrow exception packet.',
+    dossier: [
+      { label: 'Invoice reference', value: 'FRT-883' },
+      { label: 'Buyer class', value: 'New buyer, not yet fully trusted' },
+      { label: 'Exposure note', value: 'Above standard auto cap for this lane' },
+      { label: 'Next decision', value: 'Buyer confirmation releases payout' },
+    ],
+    documents: [
+      { name: 'Freight invoice', status: 'verified', detail: 'Invoice fields extracted from ERP attachment.' },
+      { name: 'Manifest', status: 'verified', detail: 'Freight manifest tied to shipment record.' },
+      { name: 'Borrower statement', status: 'verified', detail: 'Cash position extracted automatically.' },
+      { name: 'Buyer confirmation', status: 'pending', detail: 'Outstanding document blocking automatic release.' },
+    ],
+    servicing: [
+      { label: 'Reminder cadence', value: 'Queued after review release' },
+      { label: 'Exception brief', value: 'Generated for ops review queue' },
+      { label: 'Collections mode', value: 'Held until review clears' },
+      { label: 'Investor update', value: 'Pre-staged but not published' },
+    ],
+    actions: [
+      { label: 'Request buyer confirmation', effect: 'Buyer confirmation request sent and exception timer restarted.', tone: 'primary' },
+      { label: 'Open exception brief', effect: 'Structured review packet opened with missing evidence callout.' },
+      { label: 'Pre-stage payout', effect: 'Treasury draft prepared but kept locked behind review gate.' },
+    ],
     checklist: [
       { label: 'Freight manifest linked', status: 'done' },
       { label: 'Borrower statement extracted', status: 'done' },
@@ -309,8 +382,34 @@ const workspaceCases: WorkspaceCase[] = [
     source: 'Telegram resend',
     due: '31 days',
     payout: 'Blocked',
+    risk: '61 / 100',
+    confidence: 'Duplicate hit',
+    advance: 'Rejected',
     summary:
       'The same invoice appeared twice from different channels with mismatched delivery data. TradePilot killed the flow before anyone wasted underwriting, treasury, or investor ops time on a bad packet.',
+    dossier: [
+      { label: 'Invoice reference', value: 'INV-913' },
+      { label: 'Issue type', value: 'Duplicate financing fingerprint detected' },
+      { label: 'Blocking signal', value: 'Mismatch between invoice and delivery note' },
+      { label: 'Decision', value: 'Auto-reject with audit trail preserved' },
+    ],
+    documents: [
+      { name: 'Invoice PDF', status: 'verified', detail: 'Fingerprint matched prior submission.' },
+      { name: 'Re-sent PO', status: 'flagged', detail: 'PO values diverged from original packet.' },
+      { name: 'Delivery note', status: 'flagged', detail: 'Delivery reference mismatched shipment record.' },
+      { name: 'Evidence bundle', status: 'pending', detail: 'Ready for export to fraud or ops review.' },
+    ],
+    servicing: [
+      { label: 'Collections mode', value: 'Disabled for rejected packet' },
+      { label: 'Exception route', value: 'Ops + originator alert only' },
+      { label: 'Audit status', value: 'Rejection log written automatically' },
+      { label: 'Treasury status', value: 'No payout path created' },
+    ],
+    actions: [
+      { label: 'Export evidence bundle', effect: 'Evidence pack exported with duplicate and mismatch traces.', tone: 'primary' },
+      { label: 'Notify originator', effect: 'Originator alert sent with rejection reason and next steps.' },
+      { label: 'Freeze packet', effect: 'Packet frozen in the queue and marked unavailable for issuance.' },
+    ],
     checklist: [
       { label: 'Invoice fingerprint computed', status: 'done' },
       { label: 'Duplicate financing match', status: 'blocked' },
@@ -388,7 +487,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
           </p>
           <div class="hero-actions">
             <a class="button button-primary" href="#automation">See the automation loop</a>
-            <a class="button button-secondary" href="#integrations">Fits your existing workflow</a>
+            <a class="button button-secondary" href="#workspace">Open ops workspace</a>
           </div>
           <ul class="hero-facts">
             <li>WhatsApp, Telegram, email, and ERP attachments in</li>
@@ -552,8 +651,34 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 
       <section class="workspace-section" id="workspace">
         <div class="section-head" data-reveal>
-          <p class="eyebrow">Operator workspace</p>
-          <h2>A daily operating surface for teams who are tired of stitching receivables workflows together by hand.</h2>
+          <p class="eyebrow">Ops cockpit</p>
+          <h2>The daily desk for receivables ops, treasury, and servicing teams.</h2>
+          <p class="section-note">
+            Work a live queue, inspect evidence, trigger the next action, and let the agent keep collections and reporting moving in the background.
+          </p>
+        </div>
+
+        <div class="workspace-strip" data-reveal>
+          <article class="stat-tile panel-static">
+            <span>Open queue</span>
+            <strong>18</strong>
+            <p>Receivable packets in active triage</p>
+          </article>
+          <article class="stat-tile panel-static">
+            <span>Auto-financed today</span>
+            <strong>11</strong>
+            <p>Low-risk packets released without analyst replay</p>
+          </article>
+          <article class="stat-tile panel-static">
+            <span>Manual touch reduction</span>
+            <strong>73%</strong>
+            <p>Analyst work removed from routine issuance prep</p>
+          </article>
+          <article class="stat-tile panel-static">
+            <span>Selected risk</span>
+            <strong id="workspace-risk">${workspaceCases[0].risk}</strong>
+            <p id="workspace-confidence">Confidence ${workspaceCases[0].confidence}</p>
+          </article>
         </div>
 
         <div class="ops-shell panel-static" data-reveal>
@@ -569,7 +694,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
                     <button class="queue-item${index === 0 ? ' is-active' : ''}" type="button" data-case="${index}">
                       <span>${item.id}</span>
                       <strong>${item.borrower}</strong>
-                      <small>${item.amount} · ${item.source}</small>
+                      <small>${item.amount} - ${item.source}</small>
                     </button>
                   `,
                 )
@@ -607,6 +732,26 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
                   <strong>${workspaceCases[0].payout}</strong>
                 </div>
               </div>
+
+              <div class="ops-toolbar" id="workspace-actions">
+                ${workspaceCases[0].actions
+                  .map(
+                    (action, index) => `
+                      <button class="toolbar-button${action.tone === 'primary' ? ' is-primary' : ''}" type="button" data-action="${index}">
+                        ${action.label}
+                      </button>
+                    `,
+                  )
+                  .join('')}
+              </div>
+
+              <div class="ops-tabbar">
+                <button class="ops-tab is-active" type="button" data-view="dossier">Dossier</button>
+                <button class="ops-tab" type="button" data-view="documents">Source docs</button>
+                <button class="ops-tab" type="button" data-view="servicing">Servicing</button>
+              </div>
+
+              <div class="ops-view panel-inset" id="workspace-view"></div>
             </div>
 
             <div class="ops-checklist">
@@ -632,6 +777,14 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
           <aside class="ops-rail">
             <div class="rail-card">
               <div class="ops-section-head">
+                <p class="eyebrow">Last operator action</p>
+                <span>Action bar result</span>
+              </div>
+              <div class="action-spotlight" id="workspace-last-action">Ready for the next action.</div>
+            </div>
+
+            <div class="rail-card">
+              <div class="ops-section-head">
                 <p class="eyebrow">Automations fired</p>
                 <span>Hands-off work</span>
               </div>
@@ -652,8 +805,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 
             <div class="rail-card">
               <div class="ops-section-head">
-                <p class="eyebrow">Recent timeline</p>
-                <span>Latest machine actions</span>
+                <p class="eyebrow">Live activity</p>
+                <span>Machine and operator events</span>
               </div>
               <div class="timeline-list" id="workspace-timeline">
                 ${workspaceCases[0].timeline
@@ -675,7 +828,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <section class="threshold-section" id="thresholds">
         <div class="section-head" data-reveal>
           <p class="eyebrow">Threshold engine</p>
-          <h2>Full automation where risk is obvious. Exception handling only when the rules get fuzzy.</h2>
+          <h2>Automatic when the signal is clear. Review only when it is not.</h2>
         </div>
 
         <div class="threshold-band panel-static" data-reveal>
@@ -697,10 +850,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
             </div>
           </div>
           <div class="threshold-copy">
-            <p class="eyebrow">The pitch to judges</p>
+            <p class="eyebrow">Policy note</p>
             <p>
-              We are not promising "AI decides everything." We are promising that low-risk receivables should not wait for humans to
-              manually replay the same checklist all day.
+              TradePilot auto-releases clean packets and routes only genuine edge cases to review. Every threshold decision stays configurable, auditable, and tied to the receivable record.
             </p>
           </div>
         </div>
@@ -826,19 +978,25 @@ const scenarioTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.s
 const workspaceName = document.querySelector<HTMLElement>('#workspace-name')
 const workspaceSummary = document.querySelector<HTMLElement>('#workspace-summary')
 const workspaceLane = document.querySelector<HTMLElement>('#workspace-lane')
+const workspaceRisk = document.querySelector<HTMLElement>('#workspace-risk')
+const workspaceConfidence = document.querySelector<HTMLElement>('#workspace-confidence')
 const workspaceFields = document.querySelector<HTMLElement>('#workspace-fields')
+const workspaceActions = document.querySelector<HTMLElement>('#workspace-actions')
+const workspaceView = document.querySelector<HTMLElement>('#workspace-view')
 const workspaceChecklist = document.querySelector<HTMLElement>('#workspace-checklist')
 const workspaceAutomations = document.querySelector<HTMLElement>('#workspace-automations')
 const workspaceIntegrations = document.querySelector<HTMLElement>('#workspace-integrations')
 const workspaceTimeline = document.querySelector<HTMLElement>('#workspace-timeline')
+const workspaceLastAction = document.querySelector<HTMLElement>('#workspace-last-action')
 const queueItems = Array.from(document.querySelectorAll<HTMLButtonElement>('.queue-item'))
+const workspaceTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.ops-tab'))
 
-let activeStage = 0
 let activeScenario = 0
+let activeWorkspaceView: WorkspaceView = 'dossier'
+const workspaceActivity = workspaceCases.map((item) => [...item.timeline])
 
 const renderStage = (index: number) => {
   const stage = stages[index]
-  activeStage = index
 
   eyebrow!.textContent = stage.eyebrow
   headline!.textContent = stage.headline
@@ -884,6 +1042,62 @@ const laneLabels: Record<Scenario['lane'], string> = {
   stop: 'Auto-reject',
 }
 
+const renderWorkspacePanel = (item: WorkspaceCase) => {
+  if (activeWorkspaceView === 'documents') {
+    workspaceView!.innerHTML = `
+      <div class="doc-list">
+        ${item.documents
+          .map(
+            (doc) => `
+              <article class="doc-row">
+                <div>
+                  <strong>${doc.name}</strong>
+                  <p>${doc.detail}</p>
+                </div>
+                <span class="doc-state doc-state-${doc.status}">${doc.status}</span>
+              </article>
+            `,
+          )
+          .join('')}
+      </div>
+    `
+    return
+  }
+
+  if (activeWorkspaceView === 'servicing') {
+    workspaceView!.innerHTML = `
+      <div class="service-list">
+        ${item.servicing
+          .map(
+            (row) => `
+              <article class="service-row">
+                <span>${row.label}</span>
+                <strong>${row.value}</strong>
+              </article>
+            `,
+          )
+          .join('')}
+      </div>
+    `
+    return
+  }
+
+  workspaceView!.innerHTML = `
+    <div class="detail-list">
+      ${item.dossier
+        .map(
+          (row) => `
+            <article class="detail-row">
+              <span>${row.label}</span>
+              <strong>${row.value}</strong>
+            </article>
+          `,
+        )
+        .join('')}
+    </div>
+  `
+}
+
 const renderWorkspace = (index: number) => {
   const item = workspaceCases[index]
 
@@ -891,6 +1105,8 @@ const renderWorkspace = (index: number) => {
   workspaceSummary!.textContent = item.summary
   workspaceLane!.textContent = laneLabels[item.lane]
   workspaceLane!.className = `lane-badge lane-${item.lane}`
+  workspaceRisk!.textContent = item.risk
+  workspaceConfidence!.textContent = `Confidence ${item.confidence}`
   workspaceFields!.innerHTML = `
     <div class="metric-box">
       <span>Amount</span>
@@ -909,6 +1125,15 @@ const renderWorkspace = (index: number) => {
       <strong>${item.payout}</strong>
     </div>
   `
+  workspaceActions!.innerHTML = item.actions
+    .map(
+      (action, actionIndex) => `
+        <button class="toolbar-button${action.tone === 'primary' ? ' is-primary' : ''}" type="button" data-action="${actionIndex}">
+          ${action.label}
+        </button>
+      `,
+    )
+    .join('')
   workspaceChecklist!.innerHTML = item.checklist
     .map(
       (check) => `
@@ -921,7 +1146,7 @@ const renderWorkspace = (index: number) => {
     .join('')
   workspaceAutomations!.innerHTML = item.automations.map((automation) => `<li>${automation}</li>`).join('')
   workspaceIntegrations!.innerHTML = item.integrations.map((integration) => `<li>${integration}</li>`).join('')
-  workspaceTimeline!.innerHTML = item.timeline
+  workspaceTimeline!.innerHTML = workspaceActivity[index]
     .map(
       (entry) => `
         <div class="timeline-item">
@@ -931,9 +1156,37 @@ const renderWorkspace = (index: number) => {
       `,
     )
     .join('')
+  workspaceLastAction!.textContent = `Ready to act on ${item.id}.`
+  renderWorkspacePanel(item)
+  workspaceTabs.forEach((tab) => {
+    tab.classList.toggle('is-active', tab.dataset.view === activeWorkspaceView)
+  })
 
   queueItems.forEach((button, buttonIndex) => {
     button.classList.toggle('is-active', buttonIndex === index)
+  })
+
+  Array.from(document.querySelectorAll<HTMLButtonElement>('.toolbar-button')).forEach((button) => {
+    button.addEventListener('click', () => {
+      const action = item.actions[Number(button.dataset.action)]
+      if (!action) return
+      const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      workspaceActivity[index] = [
+        { time: stamp, text: action.effect },
+        ...workspaceActivity[index],
+      ].slice(0, 6)
+      workspaceLastAction!.textContent = action.effect
+      workspaceTimeline!.innerHTML = workspaceActivity[index]
+        .map(
+          (entry) => `
+            <div class="timeline-item">
+              <span>${entry.time}</span>
+              <p>${entry.text}</p>
+            </div>
+          `,
+        )
+        .join('')
+    })
   })
 }
 
@@ -980,13 +1233,15 @@ queueItems.forEach((button) => {
   })
 })
 
-setInterval(() => {
-  renderStage((activeStage + 1) % stages.length)
-}, 5200)
+workspaceTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    activeWorkspaceView = tab.dataset.view as WorkspaceView
+    renderWorkspace(activeScenario)
+  })
+})
 
-setInterval(() => {
-  renderScenario((activeScenario + 1) % scenarios.length)
-}, 6100)
+renderStage(0)
+renderScenario(0)
 
 const observer = new IntersectionObserver(
   (entries) => {
